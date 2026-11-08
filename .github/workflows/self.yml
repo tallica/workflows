@@ -49,11 +49,12 @@ jobs:
       format: false
       release: false
 
-  # A setup script, as a repo that installs tools for its Makefile passes one.
+  # A setup script and Node, as a repo whose Makefile needs extra tools asks.
   check-setup:
     uses: ./.github/workflows/check.yml
     with:
       format: false
+      use-node: true
       setup: |
         echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
         echo piped | cat

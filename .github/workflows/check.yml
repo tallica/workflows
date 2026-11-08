@@ -6,9 +6,13 @@ on:
   workflow_call:
     inputs:
       node-version:
-        description: Node.js for both jobs
+        description: Node.js for Prettier, and for `make check` with use-node
         type: string
         default: "24"
+      use-node:
+        description: Set up node-version for `make check` too, for a Makefile that runs Node
+        type: boolean
+        default: false
       setup:
         description: Bash script run before `make check`, to install what the Makefile needs
         type: string
@@ -26,7 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
       # Via env, so the script is never pasted into this step's own script text.

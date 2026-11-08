@@ -16,11 +16,8 @@ get an entry.
 
 - `check.yml`: `setup` takes a Bash script run before `make check`, for
   installing tools the calling repo's Makefile needs.
-
-### Changed
-
-- `check.yml`'s check job sets up Node.js `node-version` too, instead of using
-  the runner's default.
+- `check.yml`: `use-node: true` runs `make check` on `node-version` instead of
+  the runner's default Node.
 
 ## [1.3.0] - 2026-11-05
 
