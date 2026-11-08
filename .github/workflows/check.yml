@@ -6,9 +6,13 @@ on:
   workflow_call:
     inputs:
       node-version:
-        description: Node.js for Prettier (`make fmt-check`)
+        description: Node.js for both jobs
         type: string
         default: "24"
+      setup:
+        description: Bash script run before `make check`, to install what the Makefile needs
+        type: string
+        default: ""
       format:
         description: Run the Prettier job (`make fmt-check`); off for repos without Prettier
         type: boolean
@@ -22,6 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      # Via env, so the script is never pasted into this step's own script text.
+      - if: inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
       - run: make check
 
   format:
