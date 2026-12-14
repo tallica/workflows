@@ -64,6 +64,36 @@ jobs:
     with:
       format: false
 
+  # Another make target than check.
+  check-target:
+    uses: ./.github/workflows/check.yml
+    with:
+      format: false
+      target: fmt-check
+
+  # Node and a setup script in the test job, as a repo whose tests need
+  # extra tools asks.
+  go-setup:
+    uses: ./.github/workflows/go.yml
+    permissions:
+      contents: write
+    with:
+      working-directory: testdata/go
+      release: false
+      use-node: true
+      setup: |
+        node --version
+        echo piped | cat
+
+  # Releases only on a `v*` tag, so here it only proves the call is valid.
+  release-ghcr:
+    uses: ./.github/workflows/release-ghcr.yml
+    permissions:
+      contents: write
+      packages: write
+    with:
+      working-directory: testdata/go
+
   govulncheck:
     uses: ./.github/workflows/govulncheck.yml
     with:

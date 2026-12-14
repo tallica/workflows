@@ -12,6 +12,15 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- `check.yml`: `target` runs another make target than `check`, for a repo that
+  checks parts of itself in separate jobs.
+- `go.yml`: `setup` and `use-node` prepare the test and release jobs, for tests
+  or GoReleaser hooks that need tools the runner lacks.
+- `release-ghcr.yml`: a GoReleaser release on `v*` tags that also pushes
+  container images to ghcr.io.
+
 ## [1.4.0] - 2026-11-08
 
 ### Added

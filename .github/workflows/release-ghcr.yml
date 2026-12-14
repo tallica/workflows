@@ -1,0 +1,76 @@
+name: release-ghcr
+
+# A GoReleaser release on a `v*` tag that also pushes container images to
+# ghcr.io, for a repo whose .goreleaser.yaml builds them. The release notes
+# come from the calling repo's scripts/release-notes.sh, as in go.yml.
+#
+# Separate from go.yml's release job because pushing images needs
+# `packages: write`: asking for it there would fail every caller that
+# grants only `contents: write`. The calling job grants both, and makes
+# this job wait for its checks with `needs:`.
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory holding go.mod and .goreleaser.yaml
+        type: string
+        default: "."
+      node-version:
+        description: Node.js for GoReleaser hooks, with use-node
+        type: string
+        default: "24"
+      use-node:
+        description: Set up node-version, for GoReleaser hooks that run Node
+        type: boolean
+        default: false
+      setup:
+        description: Bash script run before GoReleaser, to install what its hooks need
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the release
+      packages: write # to push the images
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: true
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      # Via env, so the script is never pasted into this step's own script text.
+      - if: inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          workdir: ${{ inputs.working-directory }}
+          args: release --clean --release-notes=${{ runner.temp }}/notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

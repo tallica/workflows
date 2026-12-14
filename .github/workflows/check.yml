@@ -1,6 +1,6 @@
 name: check
 
-# `make check` and `make fmt-check` from the calling repo. What passing
+# `make check` (or another `target`) and `make fmt-check` from the calling repo. What passing
 # means lives in that repo's Makefile; this only runs it.
 on:
   workflow_call:
@@ -21,6 +21,10 @@ on:
         description: Run the Prettier job (`make fmt-check`); off for repos without Prettier
         type: boolean
         default: true
+      target:
+        description: Make target the check job runs, for a repo with more than one check
+        type: string
+        default: check
 
 permissions:
   contents: read
@@ -39,7 +43,9 @@ jobs:
         env:
           SETUP: ${{ inputs.setup }}
         run: bash -euo pipefail -c "$SETUP"
-      - run: make check
+      - env:
+          TARGET: ${{ inputs.target }}
+        run: make "$TARGET"
 
   format:
     if: inputs.format

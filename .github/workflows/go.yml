@@ -2,8 +2,8 @@ name: go
 
 # CI for a Go repo: build, vet and race tests, golangci-lint, Prettier,
 # govulncheck and, when asked, third-party notices, then a GoReleaser
-# release on a `v*` tag once all of them pass. The release notes come from the calling repo's
-# scripts/release-notes.sh.
+# release on a `v*` tag once all of them pass. The release notes come from
+# the calling repo's scripts/release-notes.sh.
 #
 # The release job needs `contents: write`, which the calling job must
 # grant; a called workflow can't raise its permissions.
@@ -19,9 +19,17 @@ on:
         type: string
         default: v2.14.0
       node-version:
-        description: Node.js for Prettier (`make fmt-check`)
+        description: Node.js for Prettier (`make fmt-check`), and for the test and release jobs with use-node
         type: string
         default: "24"
+      use-node:
+        description: Set up node-version in the test and release jobs too, for tests or GoReleaser hooks that run Node
+        type: boolean
+        default: false
+      setup:
+        description: Bash script run in the test and release jobs before Go builds, to install what tests or GoReleaser hooks need
+        type: string
+        default: ""
       format:
         description: Run the Prettier job (`make fmt-check`); off for repos without Prettier
         type: boolean
@@ -50,6 +58,15 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      # Via env, so the script is never pasted into this step's own script text.
+      - if: inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
       - run: go build ./...
       - run: go vet ./...
       - run: go test -race ./...
@@ -137,6 +154,15 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      # Via env, so the script is never pasted into this step's own script text.
+      - if: inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
       - run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - uses: goreleaser/goreleaser-action@v7
         with:
