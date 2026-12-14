@@ -12,6 +12,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added
 
 - `go.yml` and `govulncheck.yml`: `runs-on` picks the runner, such as
@@ -82,7 +84,8 @@ get an entry.
 - `format: false` on `check.yml` and `go.yml` skips the Prettier job, for repos
   without Prettier; a Go release still waits for every other job.
 
-[Unreleased]: https://github.com/tallica/workflows/compare/v1.5.0...master
+[Unreleased]: https://github.com/tallica/workflows/compare/v1.6.0...master
+[1.6.0]: https://github.com/tallica/workflows/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/tallica/workflows/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/tallica/workflows/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/tallica/workflows/compare/v1.2.0...v1.3.0
