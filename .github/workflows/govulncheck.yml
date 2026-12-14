@@ -11,13 +11,17 @@ on:
         description: Directory holding go.mod and the Makefile
         type: string
         default: "."
+      runs-on:
+        description: Runner, such as macos-latest for a cgo module that builds only on macOS
+        type: string
+        default: ubuntu-latest
 
 permissions:
   contents: read
 
 jobs:
   govulncheck:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}

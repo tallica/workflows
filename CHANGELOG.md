@@ -12,6 +12,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- `go.yml` and `govulncheck.yml`: `runs-on` picks the runner, such as
+  `macos-latest` for a cgo module that builds only on macOS.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

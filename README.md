@@ -7,13 +7,13 @@ place.
 
 ## Workflows
 
-| Workflow           | Jobs                                                                                           | Inputs (default)                                                                                                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check.yml`        | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`)                                                                                      |
-| `pr.yml`           | commitlint on commits and title; CHANGELOG guard                                               | `commitlint` (`true`), `working-directory` (`.`), `node-version` (`24`), `commitlint-version` (`19.8.1`), `changelog-label` (`user-facing`)                                             |
-| `go.yml`           | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`) |
-| `release-ghcr.yml` | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                  |
-| `govulncheck.yml`  | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`)                                                                                                                                                               |
+| Workflow           | Jobs                                                                                           | Inputs (default)                                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check.yml`        | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`)                                                                                                                   |
+| `pr.yml`           | commitlint on commits and title; CHANGELOG guard                                               | `commitlint` (`true`), `working-directory` (`.`), `node-version` (`24`), `commitlint-version` (`19.8.1`), `changelog-label` (`user-facing`)                                                                          |
+| `go.yml`           | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`), `runs-on` (`ubuntu-latest`) |
+| `release-ghcr.yml` | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                                               |
+| `govulncheck.yml`  | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`), `runs-on` (`ubuntu-latest`)                                                                                                                                                               |
 
 What the calling repo needs: `make check` and `make fmt-check` for `check.yml`;
 `go.mod`, `make fmt-check`, `make audit` and `scripts/release-notes.sh` for
@@ -30,6 +30,11 @@ passes `format: false` and needs no `make fmt-check`; `notices: true` also needs
 and release jobs: the script runs before `go build` and before GoReleaser, for
 tools the tests or GoReleaser's hooks need (ffmpeg for fixtures, pnpm for a web
 UI build). Lint, notices and audit only read the source, so they skip it.
+
+`runs-on` picks the runner for every `go.yml` job but the Prettier one, and for
+`govulncheck.yml`: `macos-latest` for a cgo module that builds only on macOS.
+Lint, notices and audit load the packages too, so they need it as much as the
+tests. macOS minutes cost more on private repos.
 
 `pr.yml` uses the repo's commitlint config when it has one (any file name
 commitlint reads, or a `commitlint` key in `package.json`). Without one it uses

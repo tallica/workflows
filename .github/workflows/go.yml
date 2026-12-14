@@ -14,6 +14,10 @@ on:
         description: Directory holding go.mod and the Makefile
         type: string
         default: "."
+      runs-on:
+        description: Runner for the jobs that build or load the Go packages (all but format), such as macos-latest for a cgo module that builds only on macOS
+        type: string
+        default: ubuntu-latest
       golangci-lint-version:
         description: golangci-lint to lint with
         type: string
@@ -48,7 +52,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
@@ -72,7 +76,7 @@ jobs:
       - run: go test -race ./...
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -105,7 +109,8 @@ jobs:
 
   # Runs with `notices: false` too, so that it never skips, like format.
   notices:
-    runs-on: ubuntu-latest
+    # The off switch needs no special runner, so it doesn't pay for one.
+    runs-on: ${{ inputs.notices && inputs.runs-on || 'ubuntu-latest' }}
     steps:
       - name: Notices check is off
         if: ${{ !inputs.notices }}
@@ -124,7 +129,7 @@ jobs:
   # Same job as govulncheck.yml, which serves the weekly run; kept here
   # rather than nested so this workflow has no calls of its own.
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
@@ -140,7 +145,7 @@ jobs:
     # Runs only when every need succeeded, GitHub's default for `needs`.
     needs: [test, lint, format, notices, audit]
     if: inputs.release && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: write # to create the release
     defaults:
