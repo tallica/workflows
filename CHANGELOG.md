@@ -12,6 +12,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-19
+
 ### Fixed
 
 - `go.yml`: the notices job sets up `use-node` and runs `setup` too, so a
@@ -89,7 +91,8 @@ get an entry.
 - `format: false` on `check.yml` and `go.yml` skips the Prettier job, for repos
   without Prettier; a Go release still waits for every other job.
 
-[Unreleased]: https://github.com/tallica/workflows/compare/v1.6.0...master
+[Unreleased]: https://github.com/tallica/workflows/compare/v1.6.1...master
+[1.6.1]: https://github.com/tallica/workflows/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/tallica/workflows/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/tallica/workflows/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/tallica/workflows/compare/v1.3.0...v1.4.0
