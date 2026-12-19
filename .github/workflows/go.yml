@@ -23,15 +23,15 @@ on:
         type: string
         default: v2.14.0
       node-version:
-        description: Node.js for Prettier (`make fmt-check`), and for the test and release jobs with use-node
+        description: Node.js for Prettier (`make fmt-check`), and for the test, notices and release jobs with use-node
         type: string
         default: "24"
       use-node:
-        description: Set up node-version in the test and release jobs too, for tests or GoReleaser hooks that run Node
+        description: Set up node-version in the test, notices and release jobs too, for tests, notices or GoReleaser hooks that run Node
         type: boolean
         default: false
       setup:
-        description: Bash script run in the test and release jobs before Go builds, to install what tests or GoReleaser hooks need
+        description: Bash script run in the test, notices and release jobs before Go builds, to install what tests, `make notices-check` or GoReleaser hooks need
         type: string
         default: ""
       format:
@@ -122,6 +122,14 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+      - if: inputs.notices && inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      - if: inputs.notices && inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
       - run: make notices-check
         if: inputs.notices
         working-directory: ${{ inputs.working-directory }}

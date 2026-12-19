@@ -26,10 +26,11 @@ checks, such as a web UI checked apart from the Go code. A repo without Prettier
 passes `format: false` and needs no `make fmt-check`; `notices: true` also needs
 `make notices-check`.
 
-`go.yml`'s `setup` and `use-node` work as in `check.yml`, but only in its test
-and release jobs: the script runs before `go build` and before GoReleaser, for
-tools the tests or GoReleaser's hooks need (ffmpeg for fixtures, pnpm for a web
-UI build). Lint, notices and audit only read the source, so they skip it.
+`go.yml`'s `setup` and `use-node` work as in `check.yml`, but only in its test,
+notices and release jobs: the script runs before `go build`,
+`make notices-check` and GoReleaser, for tools the tests, a notices check or
+GoReleaser's hooks need (ffmpeg for fixtures, pnpm for a web UI build). Lint and
+audit only read the source, so they skip it.
 
 `runs-on` picks the runner for every `go.yml` job but the Prettier one, and for
 `govulncheck.yml`: `macos-latest` for a cgo module that builds only on macOS.

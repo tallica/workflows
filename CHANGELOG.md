@@ -12,6 +12,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Fixed
+
+- `go.yml`: the notices job sets up `use-node` and runs `setup` too, so a
+  `make notices-check` that builds a web UI with pnpm works.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
