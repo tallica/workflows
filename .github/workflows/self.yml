@@ -71,6 +71,18 @@ jobs:
       format: false
       target: fmt-check
 
+  # Go on macOS, as a repo whose check installs a Go tool there asks. The
+  # command -v fails unless Go's bin directory is on PATH.
+  check-macos-go:
+    uses: ./.github/workflows/check.yml
+    with:
+      format: false
+      runs-on: macos-latest
+      go-directory: testdata/go
+      setup: |
+        go install "$(grep -o 'github\.com/rhysd/actionlint/[^ )]*' Makefile)"
+        command -v actionlint
+
   # Node and a setup script in the test job, as a repo whose tests need
   # extra tools asks.
   go-setup:

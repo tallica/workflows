@@ -16,6 +16,8 @@ get an entry.
 
 - `release-macos.yml`: builds a macOS app with a make target on `v*` tags and
   uploads it to the release, creating the release when there is none.
+- `check.yml`: `runs-on` picks the runner and `go-directory` sets up Go, for
+  checks that need macOS or a Go toolchain.
 
 ## [1.6.1] - 2026-12-19
 

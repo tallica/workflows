@@ -9,7 +9,7 @@ place.
 
 | Workflow            | Jobs                                                                                           | Inputs (default)                                                                                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check.yml`         | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`)                                                                                                                         |
+| `check.yml`         | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`), `runs-on` (`ubuntu-latest`), `go-directory` (none)                                                                     |
 | `pr.yml`            | commitlint on commits and title; CHANGELOG guard                                               | `commitlint` (`true`), `working-directory` (`.`), `node-version` (`24`), `commitlint-version` (`19.8.1`), `changelog-label` (`user-facing`)                                                                                |
 | `go.yml`            | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`), `runs-on` (`ubuntu-latest`)       |
 | `release-ghcr.yml`  | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                                                     |
@@ -23,9 +23,10 @@ before `make check`, for tools the Makefile needs; a directory it appends to
 `$GITHUB_PATH` is on `PATH` for `make check`. `use-node: true` sets up
 `node-version` for `make check` too, instead of the runner's default Node.
 `target` names another make target for the check job, for a repo that splits its
-checks, such as a web UI checked apart from the Go code. A repo without Prettier
-passes `format: false` and needs no `make fmt-check`; `notices: true` also needs
-`make notices-check`.
+checks, such as a web UI checked apart from the Go code. `go-directory` sets up
+Go from that directory's `go.mod` before `setup`, so the script can `go install`
+a tool for `make check`. A repo without Prettier passes `format: false` and
+needs no `make fmt-check`; `notices: true` also needs `make notices-check`.
 
 `go.yml`'s `setup` and `use-node` work as in `check.yml`, but only in its test,
 notices and release jobs: the script runs before `go build`,
@@ -33,10 +34,10 @@ notices and release jobs: the script runs before `go build`,
 GoReleaser's hooks need (ffmpeg for fixtures, pnpm for a web UI build). Lint and
 audit only read the source, so they skip it.
 
-`runs-on` picks the runner for every `go.yml` job but the Prettier one, and for
-`govulncheck.yml`: `macos-latest` for a cgo module that builds only on macOS.
-Lint, notices and audit load the packages too, so they need it as much as the
-tests. macOS minutes cost more on private repos.
+`runs-on` picks the runner for `check.yml`'s check job, every `go.yml` job but
+the Prettier one, and `govulncheck.yml`: `macos-latest` for a cgo module that
+builds only on macOS. Lint, notices and audit load the packages too, so they
+need it as much as the tests. macOS minutes cost more on private repos.
 
 `release-macos.yml` needs a make target that builds, signs and zips the app, a
 Go module and `scripts/release-notes.sh`. `files` names what to upload:

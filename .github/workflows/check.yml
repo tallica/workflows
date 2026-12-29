@@ -25,15 +25,29 @@ on:
         description: Make target the check job runs, for a repo with more than one check
         type: string
         default: check
+      runs-on:
+        description: Runner for the check job; the Prettier job stays on Ubuntu
+        type: string
+        default: ubuntu-latest
+      go-directory:
+        description: Set up Go from this directory's go.mod, before `setup`; off if empty
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     steps:
       - uses: actions/checkout@v7
+      # go.* rather than go.sum: a module without dependencies has none.
+      - if: inputs.go-directory != ''
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.go-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.go-directory }}/go.*
       - if: inputs.use-node
         uses: actions/setup-node@v7
         with:
