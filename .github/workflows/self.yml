@@ -114,7 +114,7 @@ jobs:
     with:
       working-directory: testdata/go
       go-directory: testdata/go
-      files: dist/Fixture-*-macos.zip
+      files: dist/fixture_*_macos_arm64.zip
       dry-run: true
 
   govulncheck:

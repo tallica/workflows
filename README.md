@@ -123,7 +123,7 @@ jobs:
     permissions:
       contents: write
     with:
-      files: dist/App-*-macos.zip
+      files: dist/app_*_macos_arm64.zip
       dry-run: true
   release:
     needs: [go]
@@ -131,7 +131,7 @@ jobs:
     permissions:
       contents: write
     with:
-      files: dist/App-*-macos.zip
+      files: dist/app_*_macos_arm64.zip
 ```
 
 When the tag already has a release, draft or published, the files are added to

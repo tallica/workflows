@@ -77,7 +77,7 @@ package: build
 	plutil -insert CFBundleExecutable -string $(BINARY) $(APP)/Contents/Info.plist
 	plutil -insert CFBundleIdentifier -string com.example.fixture $(APP)/Contents/Info.plist
 	codesign --force --sign - $(APP)
-	ditto -c -k --keepParent $(APP) dist/Fixture-$(VERSION)-macos.zip
+	ditto -c -k --keepParent $(APP) dist/fixture_$(patsubst v%,%,$(VERSION))_macos_$(shell go env GOARCH).zip
 
 clean:
 	rm -rf bin dist .archive
