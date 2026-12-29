@@ -12,6 +12,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- `release-macos.yml`: builds a macOS app with a make target on `v*` tags and
+  uploads it to the release, creating the release when there is none.
+
 ## [1.6.1] - 2026-12-19
 
 ### Fixed

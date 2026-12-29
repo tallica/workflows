@@ -7,13 +7,14 @@ place.
 
 ## Workflows
 
-| Workflow           | Jobs                                                                                           | Inputs (default)                                                                                                                                                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check.yml`        | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`)                                                                                                                   |
-| `pr.yml`           | commitlint on commits and title; CHANGELOG guard                                               | `commitlint` (`true`), `working-directory` (`.`), `node-version` (`24`), `commitlint-version` (`19.8.1`), `changelog-label` (`user-facing`)                                                                          |
-| `go.yml`           | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`), `runs-on` (`ubuntu-latest`) |
-| `release-ghcr.yml` | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                                               |
-| `govulncheck.yml`  | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`), `runs-on` (`ubuntu-latest`)                                                                                                                                                               |
+| Workflow            | Jobs                                                                                           | Inputs (default)                                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check.yml`         | `make check` (or `target`); `make fmt-check`                                                   | `node-version` (`24`), `format` (`true`), `setup` (none), `use-node` (`false`), `target` (`check`)                                                                                                                         |
+| `pr.yml`            | commitlint on commits and title; CHANGELOG guard                                               | `commitlint` (`true`), `working-directory` (`.`), `node-version` (`24`), `commitlint-version` (`19.8.1`), `changelog-label` (`user-facing`)                                                                                |
+| `go.yml`            | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`), `runs-on` (`ubuntu-latest`)       |
+| `release-ghcr.yml`  | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                                                     |
+| `release-macos.yml` | A macOS app built with `make package` (or `target`) on `v*` tags, uploaded to the release      | `files` (required), `target` (`package`), `working-directory` (`.`), `go-directory` (`.`), `runs-on` (`macos-latest`), `use-node` (`false`), `node-version` (`24`), `setup` (none), `draft` (`false`), `dry-run` (`false`) |
+| `govulncheck.yml`   | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`), `runs-on` (`ubuntu-latest`)                                                                                                                                                                     |
 
 What the calling repo needs: `make check` and `make fmt-check` for `check.yml`;
 `go.mod`, `make fmt-check`, `make audit` and `scripts/release-notes.sh` for
@@ -36,6 +37,15 @@ audit only read the source, so they skip it.
 `govulncheck.yml`: `macos-latest` for a cgo module that builds only on macOS.
 Lint, notices and audit load the packages too, so they need it as much as the
 tests. macOS minutes cost more on private repos.
+
+`release-macos.yml` needs a make target that builds, signs and zips the app, a
+Go module and `scripts/release-notes.sh`. `files` names what to upload:
+space-separated files or globs, relative to `working-directory`; one that
+matches nothing fails the job, and so do two files with the same name.
+`go-directory` is the directory of the app's `go.mod`, from the repo root, when
+it isn't beside the Makefile. Checkout has the full history, so the Makefile can
+read the version from `git describe`. `setup` and `use-node` work as in
+`check.yml`, before the notes and the build.
 
 `pr.yml` uses the repo's commitlint config when it has one (any file name
 commitlint reads, or a `commitlint` key in `package.json`). Without one it uses
@@ -91,6 +101,56 @@ jobs:
       packages: write
 ```
 
+A macOS app is released with `release-macos.yml`, called twice: a dry run in CI,
+and the release itself on the tag. A dry run builds the app and checks `files`
+on any event and never publishes, so a broken build shows before a tag depends
+on it. It needs `contents: write` too, though only the publishing step gets the
+token:
+
+```yaml
+jobs:
+  go:
+    uses: tallica/workflows/.github/workflows/go.yml@v1
+    permissions:
+      contents: write
+    with:
+      release: false
+      runs-on: macos-latest
+  app:
+    if: github.ref_type != 'tag'
+    uses: tallica/workflows/.github/workflows/release-macos.yml@v1
+    permissions:
+      contents: write
+    with:
+      files: dist/App-*-macos.zip
+      dry-run: true
+  release:
+    needs: [go]
+    uses: tallica/workflows/.github/workflows/release-macos.yml@v1
+    permissions:
+      contents: write
+    with:
+      files: dist/App-*-macos.zip
+```
+
+When the tag already has a release, draft or published, the files are added to
+it, replacing any of the same name, and its notes, title and draft state stay.
+To add an app to GoReleaser's release, make this job wait for that one with
+`needs:`. Otherwise the release is created with the tag as its title and
+published once the files are uploaded; `draft: true` leaves it a draft.
+
+New files are uploaded to an existing release as `incoming-<name>`, a prefix
+reserved for this. Once all of them are there, each old file is deleted and the
+new one renamed to take its place, so a download is missing for a moment between
+the two.
+
+If a run breaks off while publishing, re-run the failed job. A failed upload
+leaves the old files in place. A failed rename leaves the new file on the
+release as `incoming-<name>`, with nothing under its own name until the re-run
+finishes. When the first run was creating the release, the re-run may find its
+draft, add the files and leave it unpublished; without `draft: true`, publish
+that one by hand, with `gh release edit vX.Y.Z --draft=false`.
+
 A `schedule:` trigger only runs in the repo that declares it, so a Go repo keeps
 a small workflow with `on: schedule` that calls `govulncheck.yml`.
 
@@ -111,8 +171,10 @@ make fmt-check  # Prettier
 `self.yml`. The real test is CI: `self.yml` calls every shared workflow at the
 pushed commit, `go.yml` and `govulncheck.yml` against the Go module in
 `testdata/go` (`make -C testdata/go check` and `make -C testdata/go audit` run
-the same locally). A release job only shows itself in a calling repo's tagged
-release; check the first one after changing it.
+the same locally), and `release-macos.yml` as a dry run on the app
+`make -C testdata/go package` builds, on macOS only. Publishing only shows
+itself in a calling repo's tagged release; check the first one after changing
+it.
 
 ## Releasing
 

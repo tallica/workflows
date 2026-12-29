@@ -1,4 +1,4 @@
-.PHONY: check run build install test race vet lint fmt fmt-check audit notices notices-check release-notes release-check release-snapshot clean
+.PHONY: check run build install test race vet lint fmt fmt-check audit notices notices-check release-notes release-check release-snapshot package clean
 
 BINARY   := fixture
 PKG      := github.com/example/fixture
@@ -8,6 +8,7 @@ DATE     := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS  := -X $(PKG)/internal/version.Version=$(VERSION) \
             -X $(PKG)/internal/version.Commit=$(COMMIT) \
             -X $(PKG)/internal/version.Date=$(DATE)
+APP      := dist/Fixture.app
 PRETTIER := npx --yes prettier@3.9.10
 
 # The gate before every commit; CI also runs race tests and audit.
@@ -66,6 +67,17 @@ release-check:
 
 release-snapshot:
 	goreleaser release --snapshot --clean
+
+# A minimal ad-hoc signed app, zipped into dist/ for release-macos.yml; macOS only.
+package: build
+	rm -rf dist
+	mkdir -p $(APP)/Contents/MacOS
+	cp bin/$(BINARY) $(APP)/Contents/MacOS/
+	plutil -create xml1 $(APP)/Contents/Info.plist
+	plutil -insert CFBundleExecutable -string $(BINARY) $(APP)/Contents/Info.plist
+	plutil -insert CFBundleIdentifier -string com.example.fixture $(APP)/Contents/Info.plist
+	codesign --force --sign - $(APP)
+	ditto -c -k --keepParent $(APP) dist/Fixture-$(VERSION)-macos.zip
 
 clean:
 	rm -rf bin dist .archive

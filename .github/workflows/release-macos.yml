@@ -1,0 +1,170 @@
+name: release-macos
+
+# Builds a macOS app with the calling repo's make target on a `v*` tag and
+# uploads it to that tag's release, creating the release when there is none.
+# The notes come from scripts/release-notes.sh, as in go.yml. Building,
+# signing and zipping stay in the calling repo's Makefile.
+#
+# With dry-run it stops before publishing and runs on any event, so a repo's
+# CI covers the rest before a tag depends on it.
+on:
+  workflow_call:
+    inputs:
+      files:
+        description: Space-separated files or globs to upload, relative to working-directory
+        type: string
+        required: true
+      target:
+        description: Make target that builds, signs and zips the app
+        type: string
+        default: package
+      working-directory:
+        description: Directory holding the Makefile and scripts/release-notes.sh
+        type: string
+        default: "."
+      go-directory:
+        description: Directory holding the app's go.mod, from the repo root
+        type: string
+        default: "."
+      runs-on:
+        description: Runner, for a repo that needs another macOS image
+        type: string
+        default: macos-latest
+      use-node:
+        description: Set up node-version, for a build that runs Node
+        type: boolean
+        default: false
+      node-version:
+        description: Node.js, with use-node
+        type: string
+        default: "24"
+      setup:
+        description: Bash script run before the build, to install what it needs
+        type: string
+        default: ""
+      draft:
+        description: Leave a release this workflow creates as a draft
+        type: boolean
+        default: false
+      dry-run:
+        description: Build and check the files on any event, but never publish, even on a tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: inputs.dry-run || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: write # to create the release and upload to it
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      # Full history: the Makefile reads the version from git describe. Only
+      # the publish step gets the token, so the build can't write to the repo.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # go.* rather than go.sum: a module without dependencies has none.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ inputs.go-directory }}/go.mod
+          cache-dependency-path: ${{ inputs.go-directory }}/go.*
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+      # Via env, so the script is never pasted into this step's own script text.
+      - if: inputs.setup != ''
+        env:
+          SETUP: ${{ inputs.setup }}
+        run: bash -euo pipefail -c "$SETUP"
+      # Before the build, so a tag without a CHANGELOG section fails early.
+      - if: ${{ !inputs.dry-run }}
+        run: scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - env:
+          TARGET: ${{ inputs.target }}
+        run: make "$TARGET"
+      # A glob that matches nothing stays as it is, so it fails the -f test.
+      - name: List the files
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          read -r -d '' -a patterns <<< "$FILES" || true
+          if [ "${#patterns[@]}" -eq 0 ]; then
+            echo "::error::files is empty"
+            exit 1
+          fi
+          for pattern in "${patterns[@]}"; do
+            for file in $pattern; do
+              if [ ! -f "$file" ]; then
+                echo "::error::files: nothing to upload for '$pattern': '$file' is not a file"
+                exit 1
+              fi
+              if [[ ${file##*/} == incoming-* ]]; then
+                echo "::error::files: '$file': the publish step reserves names starting with incoming-"
+                exit 1
+              fi
+              printf '%s\0' "$file" >> "$RUNNER_TEMP/files"
+            done
+          done
+          # Two patterns may match the same file; uploading it twice fails.
+          sort -zu -o "$RUNNER_TEMP/files" "$RUNNER_TEMP/files"
+          # Assets of one release need different names, whatever their directory.
+          # GitHub turns spaces and the like into dots, and macOS ignores case.
+          clash=$(xargs -0 -n 1 basename < "$RUNNER_TEMP/files" |
+            LC_ALL=C tr -cs 'A-Za-z0-9_+@\n-' '.' | sort -f | uniq -di)
+          if [ -n "$clash" ]; then
+            echo "::error::files: more than one file would be named ${clash//$'\n'/, }"
+            exit 1
+          fi
+          xargs -0 ls -l < "$RUNNER_TEMP/files"
+      # The releases are listed because `gh release view` can say "release not
+      # found" when only its draft lookup failed, and creating one then would
+      # publish a duplicate beside the draft. Any failed request fails the step.
+      #
+      # An existing release may be public, and `--clobber` deletes the old file
+      # before it uploads the new one. So every file is uploaded as
+      # incoming-<name> first, and replaces the old one only once all are there.
+      - name: Publish
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          release=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | .id')
+          if [ -z "$release" ]; then
+            xargs -0 gh release create "$GITHUB_REF_NAME" --verify-tag --draft="$DRAFT" \
+              --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" < "$RUNNER_TEMP/files"
+            exit
+          fi
+          if [[ $release == *$'\n'* ]]; then
+            echo "::error::$GITHUB_REF_NAME has more than one release; delete the extra ones"
+            exit 1
+          fi
+
+          mkdir "$RUNNER_TEMP/incoming"
+          while IFS= read -r -d '' file; do
+            cp "$file" "$RUNNER_TEMP/incoming/incoming-${file##*/}"
+          done < "$RUNNER_TEMP/files"
+          gh release upload "$GITHUB_REF_NAME" --clobber "$RUNNER_TEMP"/incoming/*
+
+          # Names come from GitHub, which replaces spaces and the like with dots.
+          api="repos/$GITHUB_REPOSITORY/releases"
+          assets=$(gh api --paginate "$api/$release/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"')
+          while read -r id name; do
+            [[ $name == incoming-* ]] || continue
+            final=${name#incoming-}
+            old=$(awk -v name="$final" '$2 "" == name { print $1 }' <<< "$assets")
+            if [ -n "$old" ]; then
+              gh api --method DELETE "$api/assets/$old"
+            fi
+            gh api --method PATCH "$api/assets/$id" -f name="$final" --silent
+          done <<< "$assets"

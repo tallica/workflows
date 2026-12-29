@@ -1,7 +1,7 @@
 name: self
 
 # This repo's own CI: every shared workflow, called at this commit.
-# go.yml and govulncheck.yml run against the fixture in testdata/go.
+# The Go, release and govulncheck workflows use the fixture in testdata/go.
 on:
   push:
     branches: ["master"]
@@ -93,6 +93,17 @@ jobs:
       packages: write
     with:
       working-directory: testdata/go
+
+  # Everything but publishing, on the fixture's app.
+  release-macos:
+    uses: ./.github/workflows/release-macos.yml
+    permissions:
+      contents: write
+    with:
+      working-directory: testdata/go
+      go-directory: testdata/go
+      files: dist/Fixture-*-macos.zip
+      dry-run: true
 
   govulncheck:
     uses: ./.github/workflows/govulncheck.yml
