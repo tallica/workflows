@@ -12,6 +12,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-29
+
 ### Added
 
 - `release-macos.yml`: builds a macOS app with a make target on `v*` tags and
@@ -98,7 +100,8 @@ get an entry.
 - `format: false` on `check.yml` and `go.yml` skips the Prettier job, for repos
   without Prettier; a Go release still waits for every other job.
 
-[Unreleased]: https://github.com/tallica/workflows/compare/v1.6.1...master
+[Unreleased]: https://github.com/tallica/workflows/compare/v1.7.0...master
+[1.7.0]: https://github.com/tallica/workflows/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/tallica/workflows/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/tallica/workflows/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/tallica/workflows/compare/v1.4.0...v1.5.0
