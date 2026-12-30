@@ -14,7 +14,7 @@ place.
 | `go.yml`            | build, vet, race tests; golangci-lint; Prettier; govulncheck; notices; GoReleaser on `v*` tags | `working-directory` (`.`), `golangci-lint-version` (`v2.14.0`), `node-version` (`24`), `format` (`true`), `notices` (`false`), `release` (`true`), `setup` (none), `use-node` (`false`), `runs-on` (`ubuntu-latest`)       |
 | `release-ghcr.yml`  | GoReleaser on `v*` tags, pushing container images to ghcr.io                                   | `working-directory` (`.`), `node-version` (`24`), `use-node` (`false`), `setup` (none)                                                                                                                                     |
 | `release-macos.yml` | A macOS app built with `make package` (or `target`) on `v*` tags, uploaded to the release      | `files` (required), `target` (`package`), `working-directory` (`.`), `go-directory` (`.`), `runs-on` (`macos-latest`), `use-node` (`false`), `node-version` (`24`), `setup` (none), `draft` (`false`), `dry-run` (`false`) |
-| `govulncheck.yml`   | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`), `runs-on` (`ubuntu-latest`)                                                                                                                                                                     |
+| `govulncheck.yml`   | `make audit`, for a weekly schedule in the calling repo                                        | `working-directory` (`.`), `runs-on` (`ubuntu-latest`), `use-node` (`false`), `node-version` (`24`)                                                                                                                        |
 
 What the calling repo needs: `make check` and `make fmt-check` for `check.yml`;
 `go.mod`, `make fmt-check`, `make audit` and `scripts/release-notes.sh` for
@@ -38,6 +38,9 @@ audit only read the source, so they skip it.
 the Prettier one, and `govulncheck.yml`: `macos-latest` for a cgo module that
 builds only on macOS. Lint, notices and audit load the packages too, so they
 need it as much as the tests. macOS minutes cost more on private repos.
+
+`govulncheck.yml`'s `use-node` sets up `node-version` before `make audit`, for a
+Makefile that builds a web UI first.
 
 `release-macos.yml` needs a make target that builds, signs and zips the app, a
 Go module and `scripts/release-notes.sh`. `files` names what to upload:

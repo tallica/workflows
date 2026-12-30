@@ -12,9 +12,17 @@ on:
         type: string
         default: "."
       runs-on:
-        description: Runner, such as macos-latest for a cgo module that builds only on macOS
+        description: Runner, such as macos-26-intel for a cgo module that builds only on macOS
         type: string
         default: ubuntu-latest
+      use-node:
+        description: Set up node-version for `make audit` too, for a Makefile that builds a web UI first
+        type: boolean
+        default: false
+      node-version:
+        description: Node.js for `make audit` with use-node
+        type: string
+        default: "24"
 
 permissions:
   contents: read
@@ -31,4 +39,8 @@ jobs:
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           cache: true
+      - if: inputs.use-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
       - run: make audit

@@ -121,3 +121,4 @@ jobs:
     uses: ./.github/workflows/govulncheck.yml
     with:
       working-directory: testdata/go
+      use-node: true

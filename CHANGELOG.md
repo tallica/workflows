@@ -12,6 +12,11 @@ get an entry.
 
 ## [Unreleased]
 
+### Added
+
+- `govulncheck.yml`: `use-node` and `node-version` set up Node, for a
+  `make audit` that builds a web UI first.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added
