@@ -77,7 +77,7 @@ jobs:
     uses: ./.github/workflows/check.yml
     with:
       format: false
-      runs-on: macos-latest
+      runs-on: macos-26-intel
       go-directory: testdata/go
       setup: |
         go install "$(grep -o 'github\.com/rhysd/actionlint/[^ )]*' Makefile)"
@@ -114,7 +114,8 @@ jobs:
     with:
       working-directory: testdata/go
       go-directory: testdata/go
-      files: dist/fixture_*_macos_arm64.zip
+      runs-on: macos-26-intel
+      files: dist/fixture_*_macos_*.zip # the arch is the runner's
       dry-run: true
 
   govulncheck:

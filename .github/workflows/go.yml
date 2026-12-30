@@ -15,7 +15,7 @@ on:
         type: string
         default: "."
       runs-on:
-        description: Runner for the jobs that build or load the Go packages (all but format), such as macos-latest for a cgo module that builds only on macOS
+        description: Runner for the jobs that build or load the Go packages (all but format), such as macos-26-intel for a cgo module that builds only on macOS
         type: string
         default: ubuntu-latest
       golangci-lint-version:

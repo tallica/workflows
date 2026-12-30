@@ -35,9 +35,13 @@ GoReleaser's hooks need (ffmpeg for fixtures, pnpm for a web UI build). Lint and
 audit only read the source, so they skip it.
 
 `runs-on` picks the runner for `check.yml`'s check job, every `go.yml` job but
-the Prettier one, and `govulncheck.yml`: `macos-latest` for a cgo module that
-builds only on macOS. Lint, notices and audit load the packages too, so they
-need it as much as the tests. macOS minutes cost more on private repos.
+the Prettier one, and `govulncheck.yml`. Only jobs that compile, load or bundle
+cgo code that builds only on macOS need a macOS runner; lint, notices and audit
+load the packages too, so they need it as much as the tests. Everything else,
+such as a web UI's checks and Prettier, stays on Ubuntu, in a job of its own.
+Prefer `macos-26-intel`: jobs for the arm64 runners, `macos-latest` included,
+can wait until GitHub cancels them. An app for Apple silicon then needs
+`GOARCH=arm64` in its make target. macOS minutes cost more on private repos.
 
 `govulncheck.yml`'s `use-node` sets up `node-version` before `make audit`, for a
 Makefile that builds a web UI first.
@@ -119,13 +123,14 @@ jobs:
       contents: write
     with:
       release: false
-      runs-on: macos-latest
+      runs-on: macos-26-intel
   app:
     if: github.ref_type != 'tag'
     uses: tallica/workflows/.github/workflows/release-macos.yml@v1
     permissions:
       contents: write
     with:
+      runs-on: macos-26-intel
       files: dist/app_*_macos_arm64.zip
       dry-run: true
   release:
@@ -134,7 +139,26 @@ jobs:
     permissions:
       contents: write
     with:
+      runs-on: macos-26-intel
       files: dist/app_*_macos_arm64.zip
+```
+
+An app with a web UI splits its checks by runner, with a make target for each:
+
+```yaml
+jobs:
+  web:
+    uses: tallica/workflows/.github/workflows/check.yml@v1
+    with:
+      target: check-web
+      use-node: true
+  app:
+    uses: tallica/workflows/.github/workflows/check.yml@v1
+    with:
+      target: check-app
+      runs-on: macos-26-intel
+      go-directory: .
+      format: false # the web job runs make fmt-check
 ```
 
 When the tag already has a release, draft or published, the files are added to
