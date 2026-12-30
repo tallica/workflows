@@ -12,6 +12,8 @@ get an entry.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-30
+
 ### Added
 
 - `govulncheck.yml`: `use-node` and `node-version` set up Node, for a
@@ -105,7 +107,8 @@ get an entry.
 - `format: false` on `check.yml` and `go.yml` skips the Prettier job, for repos
   without Prettier; a Go release still waits for every other job.
 
-[Unreleased]: https://github.com/tallica/workflows/compare/v1.7.0...master
+[Unreleased]: https://github.com/tallica/workflows/compare/v1.8.0...master
+[1.8.0]: https://github.com/tallica/workflows/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/tallica/workflows/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/tallica/workflows/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/tallica/workflows/compare/v1.5.0...v1.6.0
